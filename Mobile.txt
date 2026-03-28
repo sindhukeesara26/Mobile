@@ -1,0 +1,317 @@
+Android Pentesting:
+=>Android pentesting means finding security vulnerabilities in mobile Apps(APK files) like
+Inseucre data storage, weak authentication, API vulnerabilities, Reverse Engineering issues
+=============================================================================================
+Tools:
+=>Android studio/Emulator
+=>Android Debug Bridge(ADB)
+=>Burpsuite(for intercepting traffic)
+=>Frida(dynamic testing)
+=>MobSF(mobile security framework)(Static + dynamic)
+=>Jadx/APKTool (reverse engineering)
+=============================================================================================
+Static Analysis:
+=>Static analysis means without running App
+=>From playstore use tools like APK downloader or provided by client
+
+Tools: MobSF, Jadx
+
+Need to check:
+=>Hardcoded passwords / API keys
+=>Sensitive data in code
+=>Insecure permissions
+=>Exported activities
+
+
+=>Upload apk file in mobsf
+=>Needs to check: Hardcoded keys, Permissions, Security issues
+=============================================================================================
+Dynamic Analysis:
+=>Install APK on device/emulator
+
+Need to check:
+=>Login bypass
+=>Data storage(Sharedpreference, SQLite)
+=>Root detection bypass
+=>Runtime behavior
+=============================================================================================
+Network Testing(MIME attack):
+=>use burpsuite
+
+Need to check:
+=>Http vs Https
+=>Sensitive data in requests
+=>Token leakage
+=>API Security
+=============================================================================================
+Reverse Engineering
+=>Tools: APKTool, JADX
+
+Needs to check:
+=>Secure code logic
+=>Hidden APIs
+=>Business logic flaws
+
+Open APK in JADX and check for Login Logic, API URLs, Hidden functions
+=============================================================================================
+Runtime Manipulation:
+Tool: Frida
+
+Needs to check:
+=>Bypass SSL pinning
+=>Modify app behavior
+=>Hook functions
+
+check in device: adb shell
+=>check for Sharedpreferences, SQLite DB, Logs
+=============================================================================================
+Lab Setup:
+
+step1:
+=>Install ADB via Android platform tools
+=>check ADB devices
+
+step2:
+=>Android studio (optional but useful)
+=>Emulator + debugging
+
+step3:
+=>Burpsuite
+=>Used for intercepting app traffic
+
+=>Firda 
+pip install frida-tools
+
+=>Prepare android device
+=>Enable developer options, USB debugging
+
+=>Connect device
+=>adb devices
+
+=>Install test apk 
+=>adb install app.apk
+=============================================================================================
+Report:
+=>Executive summary
+=>Scope(App name,platform, version)
+=>Methodology 
+Static Analysis(MobSF, JADX)
+Dynamic analysis(Manual testing)
+Network testing(Burpsuite)
+=>Findins:
+vulnerability, severity, Description, Impact, Proof of concept, Recommendation
+=============================================================================================
+Practice Apps:
+=>DVIA
+=>InsecureBankV2
+=>OWASP mobile goat
+=============================================================================================
+Testing Workflow:
+
+1.Install APK
+=>adb install app.apk
+
+2.Run MobSF
+=>Upload APK
+=>Note vulnerabilities
+
+3.Start Burp + Frida
+=>Intercept traffic 
+=>Bypass SSL
+
+4.Perform Attacks
+=>Login Bypass
+=>Change API request
+=>Modify parameters
+
+Ex: "isAdmin": false -> true
+
+5.Check local storage
+adb shell 
+run-as com.app.name 
+cd /data/data/com.app.name/ 
+
+6.Reverse APK (JADX) 
+=>API URLs  
+=>Hardcoded secrets 
+=============================================================================================
+Data Exposure: Check if sensitive data is visible to attacker
+
+Burp Suite (Network Traffic):
+=>Intercept requests  
+=>Look for: Username/password,Tokens (JWT, session ID), Personal data  
+
+ Example: 
+{ 
+  "username": "user1", 
+  "password": "123456" 
+}  
+=============================================================================================
+Local Storage (Device):
+
+adb shell 
+run-as com.app.name
+
+Check: 
+• SharedPreferences  
+• SQLite DB  
+• Files 
+
+Ex: If you see
+<password>123456</password>  then it is data exposure
+=============================================================================================
+Logs:
+
+=>adb logcat 
+=>Look for: API responses, Tokens  
+=============================================================================================
+Data Tampering: Change data before it reaches server
+
+=>Burp Suite Intercept
+
+ Example Request: 
+{ 
+  "userId": 101, 
+  "isAdmin": false 
+}
+
+
+ Modify: 
+{ 
+  "userId": 101, 
+  "isAdmin": true 
+}
+
+=>If server accepts then its called Broken access control, Authorization flaw
+Ex:
+Change price → ₹10 → ₹1 
+Change userId → access other accounts  
+Change role → user → admin
+=============================================================================================
+Auth Bypass: Access app without login or with fake login credentiasl
+
+1.Skip Login Screen
+=>Turn off internet , Press back button, Modify request 
+
+2.API Bypass 
+Intercept login request: 
+{ 
+  "username": "admin", 
+  "password": "wrong" 
+} 
+
+Change response in Burp: 
+{ 
+  "status": "success" 
+}
+
+
+3.Token Manipulation 
+If token exists: 
+Authorization: Bearer abc123 
+=>Remove token, Modify token, Replay token  
+
+4.Force Browse 
+Try accessing: 
+/api/admin 
+without login 
+=============================================================================================
+ANDROID PENTESTING CHECKLIST:
+
+1.Recon 
+=>Basic info like App name + version
+=>Target package
+adb shell pm list packages
+
+2.Permissions Check (unnecessary permissions)
+=>Look for Camera, Storage, Location
+
+3.Exported Components
+=>use MobSF
+=>Look for exported=true
+=>Can be accessed by attacker apps
+
+4.Static Analysis
+=>Use JADX
+=>Look for api_key,token,password
+
+5.API Endpoints
+
+6.WebView Check
+=>Search for setJavaScriptEnabled(true)
+=>Risk: JS injection
+
+7.Debug Enabled
+android:debuggable="true"
+=>Easy to hack 
+
+8.Network Testing
+1.Intercept Requests(data encrypted or not,Sensitive data exposed or not)
+2.Modify Requests(Change userId ,Change role,Change price)
+3.Replay Attack( Send same request multiple times and check for  reuse token or not)
+4.HTTP methods: GET->POST, POST->PUT
+
+9.Authentication & Authorization
+1.Login Bypass[Wrong password → still login?, Modify response]
+2.Token Testing[Remove token, Change token, Expired token reuse]
+3.Access Control[Access other user data  /api/user/101 → /api/user/102]
+
+10.Local Storage Testing
+1.SharedPreferences
+adb shell 
+run-as com.app 
+2.SQLite Database 
+=>check for Passwords, Tokens 
+3.Files 
+=>Look for Logs,Cached data  
+
+11.Runtime Attacks (Frida) 
+1.SSL Pinning - Bypass SSL
+2.Root Detection  - Bypass root check 
+3.Function Hooking - Modify logic 
+=========================================================================================
+Common Checklist or Common Vulnerabilities:
+=>Hardcoded API keys 
+=>Insecure API calls 
+=>Authentication bypass 
+=>Authorization issues
+=>Sensitive data exposure 
+=>Weak encryption
+=>WebView issues 
+=>Exported components 
+=>Debug mode enabled
+=>Improper session handling
+=>Insecure data storage
+=>Hardcoded credentials
+=>Root detection bypass
+=========================================================================================
+=>Install APK 
+=>Run MobSF
+=>Setup Burp 
+=>Intercept + Modify requests 
+=>Reverse with JADX  
+=>Use Frida (if needed)  
+=>Document findings
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
